@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>系統繁忙中 - 台灣高鐵 Taiwan High Speed Rail</title>
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --thsrc-orange: #f58220;
+            --thsrc-grey: #333333;
+            --thsrc-light-grey: #f4f4f4;
+            --text-color: #555;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--thsrc-light-grey);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            background: white;
+            padding: 2.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            border-top: 6px solid var(--thsrc-orange);
+        }
+
+        .logo {
+            width: 180px;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            color: var(--thsrc-grey);
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        p {
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+            font-size: 0.95rem;
+        }
+
+        /* 動態火車動畫 */
+        .loader-container {
+            position: relative;
+            height: 60px;
+            margin: 2rem 0;
+            background: #eee;
+            border-radius: 30px;
+            overflow: hidden;
+        }
+
+        .train-icon {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            left: -50px;
+            font-size: 24px;
+            animation: drive 3s infinite linear;
+        }
+
+        @keyframes drive {
+            0% { left: -10%; }
+            100% { left: 110%; }
+        }
+
+        .progress-bar-bg {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--thsrc-orange);
+            border-radius: 4px;
+            transition: width 1s linear;
+        }
+
+        .status-text {
+            font-weight: bold;
+            color: var(--thsrc-orange);
+            margin-bottom: 0.5rem;
+        }
+
+        .timer {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .btn-retry {
+            display: inline-block;
+            margin-top: 1.5rem;
+            padding: 0.75rem 2rem;
+            background-color: var(--thsrc-orange);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            border: none;
+            transition: background 0.3s;
+        }
+
+        .btn-retry:hover {
+            background-color: #d46d18;
+        }
+
+        .footer-info {
+            margin-top: 2rem;
+            font-size: 0.75rem;
+            color: #aaa;
+            border-top: 1px solid #eee;
+            padding-top: 1rem;
+        }
+
+        /* 高鐵風格的 SVG Logo 替代方案 */
+        .svg-logo {
+            fill: var(--thsrc-orange);
+            width: 150px;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- 模擬高鐵 Logo -->
+        <svg class="svg-logo" viewBox="0 0 300 60" xmlns="http://www.w3.org/2000/svg">
+            <path d="M20,10 L280,10 L270,50 L30,50 Z" fill="#f58220" opacity="0.1"/>
+            <text x="50%" y="40" font-family="Arial" font-weight="bold" font-size="24" text-anchor="middle" fill="#f58220">TAIWAN HIGH SPEED RAIL</text>
+        </svg>
+
+        <h1>系統繁忙中，請稍候</h1>
+        
+        <p>目前訂票人數較多，為了維持服務品質，我們正安排您依序進入網站。請勿重新整理頁面，以免重新排隊。</p>
+
+        <div class="loader-container">
+            <div class="train-icon">🚄</div>
+        </div>
+
+        <div class="status-text" id="status-msg">正在為您安排通訊埠...</div>
+
+        <div class="progress-bar-bg">
+            <div class="progress-bar-fill" id="progress"></div>
+        </div>
+
+        <div class="timer">
+            預計等待時間：<span id="countdown">30</span> 秒
+        </div>
+
+        <button class="btn-retry" onclick="location.reload()">手動重試</button>
+
+        <div class="footer-info">
+            © 台灣高速鐵路股份有限公司 Taiwan High Speed Rail Corporation.
+        </div>
+    </div>
+
+    <script>
+        // 設定參數
+        let timeLeft = 30; // 總等待秒數
+        const totalTime = 30;
+        const progressBar = document.getElementById('progress');
+        const countdownEl = document.getElementById('countdown');
+        const statusMsg = document.getElementById('status-msg');
+
+        const messages = [
+            "正在檢查伺服器狀態...",
+            "正在加密通訊連線...",
+            "正在為您預留訂票席位...",
+            "準備進入系統...",
+            "即將跳轉..."
+        ];
+
+        function updateProgress() {
+            if (timeLeft > 0) {
+                timeLeft--;
+                
+                // 更新數字
+                countdownEl.innerText = timeLeft;
+                
+                // 更新進度條百分比
+                const percentage = ((totalTime - timeLeft) / totalTime) * 100;
+                progressBar.style.width = percentage + '%';
+
+                // 隨機切換提示文字
+                if (timeLeft % 6 === 0) {
+                    const msgIndex = Math.floor(Math.random() * messages.length);
+                    statusMsg.innerText = messages[msgIndex];
+                }
+
+                setTimeout(updateProgress, 1000);
+            } else {
+                statusMsg.innerText = "正在轉入訂票系統...";
+                progressBar.style.width = '100%';
+                
+                // 模擬跳轉至實際網址
+                setTimeout(() => {
+                    // 這裡替換成實際的高鐵訂票入口
+                    window.location.href = "https://irs.thsrc.com.tw/IMINT/";
+                }, 1500);
+            }
+        }
+
+        // 初始化
+        window.onload = updateProgress;
+    </script>
+</body>
+</html>
